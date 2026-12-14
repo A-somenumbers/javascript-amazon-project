@@ -1,4 +1,4 @@
-import {cart, removeFromCart} from "../data/cart.js";
+import {cart, removeFromCart, updateDeliveryOption} from "../data/cart.js";
 import {products} from "../data/products.js";
 import { formatCurrency } from "./utils/money.js";
 import { hello } from 'https://unpkg.com/supersimpledev@1.0.1/hello.esm.js';
@@ -24,14 +24,27 @@ cart.forEach((cartItem) => {
     }
   });
 
-  
-  
 
+  const deliveryOptionId = cartItem.deliveryOptionId;
+  let deliveryOption;
+  deliveryOptions.forEach((option) => {
+    if (option.id === deliveryOptionId) {
+      deliveryOption = option;
+    }
+  });
+  const today = dayjs();
+  const deliveryDate = today.add(deliveryOption.deliveryDays,'days');
+  const dateString = deliveryDate.format('dddd, MMMM D');
+
+
+  
+  
+  
  cartSummaryHTML += `
   <div class="cart-item-container 
   js-cart-item-container-${matchingProduct.id}">
     <div class="delivery-date">
-      Delivery date: Tuesday, June 21
+      Delivery date: ${dateString}
     </div>
 
     <div class="cart-item-details-grid">
@@ -57,7 +70,7 @@ cart.forEach((cartItem) => {
           </span>
         </div>
       </div>
-      ${deliverOptionsHTML(matchingProduct)}
+      ${deliverOptionsHTML(matchingProduct, cartItem)}
       
       </div>
     </div>
@@ -65,7 +78,7 @@ cart.forEach((cartItem) => {
   `;
 });
 
-function deliverOptionsHTML(matchingProduct) {
+function deliverOptionsHTML(matchingProduct,cartItem) {
   let html = '';
   deliveryOptions.forEach((deliveryOptions) => {
     const today = dayjs();
@@ -75,9 +88,13 @@ function deliverOptionsHTML(matchingProduct) {
     const priceString = deliveryOptions.priceCents === 0
       ?'FREE'
       :`$${formatCurrency(deliveryOptions.priceCents)} -`;
-      html +=
-    `<div class="delivery-option">
-          <input type="radio" checked
+    const isChecked = deliveryOptions.id === cartItem.deliveryOptionId;
+
+
+    html +=
+    `<div class="delivery-option js-delivery-options" data-product-id="${matchingProduct.id}"
+    data-delivery-option-id ="${deliveryOptions.id}">
+          <input type="radio" ${isChecked ?'checked' :''}
             class="delivery-option-input"
             name="delivery-option-${matchingProduct.id}">
           <div>
@@ -107,4 +124,12 @@ document.querySelectorAll('.js-delete-link').forEach((link) => {
 
       container.remove();
     });
+});
+
+document.querySelectorAll('.js-delivery-options').forEach((element)=> {
+  element.addEventListener('click',() => {
+    const {productId, deliveryOptionId} = element.dataset;
+    updateDeliveryOption(productId, deliveryOptionId);
+    render
+  })
 });
